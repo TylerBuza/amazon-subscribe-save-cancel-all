@@ -13,6 +13,13 @@
 
 [Public listing](https://chromewebstore.google.com/detail/amazon-subscribe-save-can/lfolfbnoncelnmacofhfjlldpfbdodji)
 
+## December 2026 artwork submission
+
+Google confirmed “Your extension was submitted for review” for the new small
+promo tile and five screenshots. The dashboard showed **Pending review**, with
+automatic publication after approval. Both the draft and published packages
+were version 1.1.3.
+
 ## Listing files
 
 - `listing.json`: description, URLs, permission explanations, and data disclosures.
@@ -20,6 +27,9 @@
   gallery order: product cards, Cancel All panel, toolbar menu, delivery
   reminder, and new subscription confirmation.
 - `promo-small.png`: 440 × 280 search tile featuring “Cancel All or keep a few.”
+- `subscribe-save-promo.mp4`: 25.6-second, 1080p60 video master, separate from
+  the artwork submission. The [Global promo video field](https://developer.chrome.com/docs/webstore/cws-dashboard-listing#graphic_assets)
+  takes a YouTube URL.
 - `icon128.png`: store icon.
 - `../PRIVACY.md`: public privacy policy, linked from the listing and README.
 
@@ -34,6 +44,18 @@ render `reminder.js` in a temporary Chrome profile, using the two unstarred
 products, their photos, and their November 15 delivery estimate. The order
 summary, clock, storage, and IDs are local fixtures. No Amazon login is needed.
 Rebuilding the artwork does not update the live listing.
+
+### Promo video
+
+Run `node store/video/build.cjs` with Node.js 20+, `playwright-core` (tested
+with 1.66.0), Chrome and FFmpeg on Windows. `--proof <directory>` exports the
+captured states and selected frames for visual inspection instead of encoding.
+
+The renderer runs the packaged reminder, popup and selection logic in an
+isolated browser. It routes requests to local files and substitutes in-memory
+results for Amazon cancellation requests. The render checks which two products
+were kept and which two were cancelled. The pointer, camera and original
+soundtrack follow the same timeline.
 
 ## Reviewer instructions submitted
 

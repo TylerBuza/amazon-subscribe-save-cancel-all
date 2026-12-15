@@ -82,8 +82,8 @@ function parcel(x, y, scale, tilt, badge) {
 function backdrop() {
   g.fillStyle = cream;
   g.fillRect(0, 0, 1920, 1080);
-  const open = between(5, 42, 1.25);
-  const cool = between(16, 25.6, 2) + between(35.5, 42, 1.7);
+  const open = between(3, 50, 1.25);
+  const cool = between(24, 33.6, 2) + between(43.5, 50, 1.7);
   const x = 1434 + 46 * open + 21 * Math.sin(t*.23);
   const y = 532 - 58 * open + 22 * Math.cos(t*.26);
   const r = 418 + 174 * open + 13 * Math.sin(t*.59);
@@ -96,15 +96,19 @@ function backdrop() {
   paint(cool, () => wash("#e6f0e9", "#cfe5d8", "#d4e6dd"));
 }
 
-function hero(end) {
-  const enter = end ? ramp(41.8, 43.1) : .82+.18*ramp(0, 1.45);
-  const leave = end ? 0 : ramp(4.08, 4.88);
-  const b = limit((t - (end ? 42.65 : .36)) / 1.12);
-  const badge = end ? 1 + (b - 1)**2 * (2.8*(b-1) + 1.8) : 1+.11*Math.sin(Math.PI*b);
-  const y = 520 + 150*(1-enter) - 118*leave + 9*Math.sin(1.5*t);
-  paint((end ? enter : 1)*(1-leave), () => {
+function brand() {
+  parcel(145, 101, .34, 0, 1);
+  type("Amazon Subscribe & Save", 190, 113, 36, 700, ink, -.85);
+}
+
+function endCard() {
+  const enter = ramp(49.8, 51.1);
+  const b = limit((t - 50.65) / 1.12);
+  const badge = 1 + (b - 1)**2 * (2.8*(b-1) + 1.8);
+  const y = 520 + 150*(1-enter) + 9*Math.sin(1.5*t);
+  paint(enter, () => {
     ellipse(1410, 791, 219 + 12*Math.sin(t), 19, "#e3ba735c");
-    parcel(1400, y, 3.48*(.8+.2*enter-.11*leave), -.14*(1-enter)+.08*leave, badge);
+    parcel(1400, y, 3.48*(.8+.2*enter), -.14*(1-enter), badge);
     // A short arc of glints punctuates the minus badge as it settles.
     paint(Math.sin(Math.PI*b), () => {
       for (const a of [-.9,-.32,.25]) {
@@ -116,21 +120,17 @@ function hero(end) {
       }
     });
   });
-  paint((end ? ramp(41.84,42.73) : 1)*(1-leave), () => {
-    const offset = 45*(1-enter) - leave*56;
+  paint(ramp(49.84,50.73), () => {
+    const offset = 45*(1-enter);
     type("Cancel All", 112, 480+offset, 155, 900, red, -6, 865);
-    const sub = end ? ramp(42.05,42.97) : 1;
-    paint(sub, () => type(end ? "& Reminders" : "or keep a few.", 114, 615+offset+45*(1-sub),
+    const sub = ramp(50.05,50.97);
+    paint(sub, () => type("& Reminders", 114, 615+offset+45*(1-sub),
       126, 900, ink, -5, 868));
-    if (end) {
-      const show = ramp(42.8, 43.96);
-      paint(show, () => {
-        g.drawImage(shots.badge.image, 122, 693 + 32*(1-show), 442, 124.8);
-        type("Made by Tyler Buza  ·  buza.dev", 123, 954, 29, 600, "#6a6257");
-      });
-    } else {
-      paint(ramp(.3,1.24), () => type("With delivery reminders on Amazon.", 122, 732+offset, 44, 500, "#585246", -.65));
-    }
+    const show = ramp(50.8, 51.96);
+    paint(show, () => {
+      g.drawImage(shots.badge.image, 122, 693 + 32*(1-show), 442, 124.8);
+      type("Made by Tyler Buza  ·  buza.dev", 123, 954, 29, 600, "#6a6257");
+    });
   });
 }
 
@@ -219,16 +219,86 @@ function pointer(pt, opacity, clicks) {
   });
 }
 
+// Both content scripts anchor their cards 20 CSS pixels from the corner.
+// Move the page and the card about the same point until the page dissolves.
+function amazonPage(image, scale, opacity, scroll = 0) {
+  paint(opacity, () => {
+    g.translate(1920, 1080);
+    g.scale(scale, scale);
+    g.translate(-1920, -1080);
+    const ratio = image.width / 1920;
+    const nav = 132; // Amazon's two navigation rows stay above the results.
+    if (scroll === 0) {
+      g.drawImage(image, 0, 0, 1920, image.height/ratio);
+    } else {
+      g.drawImage(image, 0, 0, image.width, nav*ratio, 0, 0, 1920, nav);
+      g.drawImage(image, 0, (nav+scroll)*ratio, image.width, (1080-nav)*ratio,
+        0, nav, 1920, 1080-nav);
+    }
+  });
+}
+
+function subscriptions() {
+  const shot = shots.banner;
+  const slide = ramp(1.1, 2.1), push = ramp(3.04, 6.24);
+  const zoom = mix(1.5, 2.51, push), settle = ramp(5, 6.68);
+  const x = 1920 - (20+shot.w/2)*zoom - 43*settle;
+  const y = 1080 - (20+shot.h/2)*zoom - 64*settle + 610*(1-slide);
+  const cam = camera(shot, x, y, zoom);
+  amazonPage(shots.subscriptions.image, zoom/1.5, 1-ramp(3.85,5.47));
+  paint(ramp(4.78,5.79), brand);
+  const title = ramp(4.92,5.91), sub = ramp(5.14,6.19);
+  paint(title, () => type("Cancel All", 112, 472+46*(1-title), 149, 900, red, -6, 785));
+  paint(sub, () => type("or keep a few.", 114, 600+46*(1-sub), 116, 900, ink, -4.6, 780));
+  paint(ramp(5.56,6.43), () => type("With delivery reminders on Amazon.", 122, 711, 41, 500, "#585246", -.65));
+  panel(shot, cam, 1, () => focus(shot.rects.cancel, between(6.27,8,.55), "#ffca77"));
+  // Lead the eye toward the panel without hovering over it or clicking.
+  const from = curve([516,363], [933,408], ramp(.08,2.37), 38);
+  const pt = curve(from, [1238,573], ramp(2.05,4.02), -49);
+  pointer(pt, 1-ramp(3.34,4.06), []);
+}
+
+function shopping(zoom) {
+  // Two wheel movements. The second continues behind the stationary notification.
+  const scroll = 452*ramp(9.64,12.65) + 157*ramp(12.13,14.7);
+  amazonPage(shots.shopping.image, zoom/(4/3), 1-ramp(15.04,16.72), scroll);
+  paint(between(9.94,14.95,.53), () => {
+    const y = 898 + 47*(1-ramp(9.4,10.45));
+    g.shadowColor = "#15130f46";
+    g.shadowBlur = 34;
+    g.shadowOffsetY = 9;
+    rect(74,y,678,106,24,cream);
+    g.shadowColor = "transparent";
+    parcel(135,y+53,.4,0,1);
+    type("While you shop on Amazon…",194,y+67,40,700,ink,-.8);
+  });
+  paint(between(13.21,15.43,.65), () => rect(0,0,1920,1080,0,"#13171f26"));
+}
+
 function reminder() {
   const first = shots.reminder, next = shots.one;
-  const enter = ramp(4.64, 5.86), exit = ramp(15.12, 16.04);
-  const zoom = 2.14 + .56*ramp(7.3,10.6) - .34*ramp(12.6,14.55);
-  const collapse = ramp(12.18,13.27);
+  const enter = ramp(12.44,13.38), exit = ramp(23.12,24.04);
+  const push = ramp(14.58,18.37), settle = ramp(16.2,18.64);
+  const zoom = mix(4/3,2.7,push) - .34*ramp(20.6,22.55);
+  const collapse = ramp(20.18,21.27);
   const h = mix(first.h, next.h, collapse);
-  const cam = camera({w: first.w, h}, 1388 - 29*ramp(7,11), 538+163*(1-enter)-153*exit, zoom);
+  const x = mix(1920-(20+first.w/2)*zoom, 1359, settle);
+  const y = mix(1080-(20+first.h/2)*zoom, 538, settle) + 650*(1-enter) - 153*exit;
+  const cam = camera({w: first.w, h}, x, y, zoom);
+  if (t < 16.72) shopping(zoom);
+  // Draw attention to the automatic arrival before moving the mouse to Keep.
+  const pulse = limit((t-13.29)/1.44);
+  paint(Math.sin(Math.PI*pulse)*(1-pulse), () => {
+    const pad = 4 + 24*pulse;
+    g.strokeStyle = "#ffad30";
+    g.lineWidth = 6;
+    g.beginPath();
+    g.roundRect(cam.left-pad,cam.top-pad,first.w*zoom+2*pad,h*zoom+2*pad,15*zoom+pad);
+    g.stroke();
+  });
   const {keep, last} = first.rects;
-  panel({w: first.w, h}, cam, enter*(1-exit), () => {
-    focus(keep, between(10.1,12.22,.42), "#64deb0", 7);
+  panel({w: first.w, h}, cam, 1-exit, () => {
+    focus(keep, between(18.1,20.22,.42), "#64deb0", 7);
   }, () => {
     // Collapse only the dismissed row; the remaining item stays legible.
     const top = last.y - 4;
@@ -241,11 +311,13 @@ function reminder() {
       part(next, top, next.h, h-next.h+top);
     }
   });
-  const target = cam.point(keep.x+keep.w*.72, keep.y+keep.h*.78);
-  const approach = curve([1835,963], target, ramp(7.55,11.12), 109);
-  const click = curve(approach, [1740,948], ramp(12.45,14.94), 70);
-  pointer(click, between(7.84,14.24,.74), [12]);
-  paint(between(12.95,15.43,.4), () => {
+  const browse = curve([704,614], [1029,461], ramp(9.3,12.12), 83);
+  const pause = curve(browse, [898,554], ramp(11.81,14.53), 31);
+  const target = camera(first,x,y,zoom).point(keep.x+keep.w*.72, keep.y+keep.h*.78);
+  const approach = curve(pause, target, ramp(15.56,19.13), -84);
+  const click = curve(approach, [1740,948], ramp(20.45,22.94), 70);
+  pointer(click, between(9.3,22.24,.74), [20]);
+  paint(between(20.95,23.43,.4), () => {
     const y = 843+20*(1-collapse);
     ellipse(144, y-12, 22, 22, green);
     g.translate(144, y-12);
@@ -258,38 +330,38 @@ function reminder() {
 }
 
 function menu() {
-  const start = ramp(15.7,17.02), exit = ramp(30.12,30.92);
-  const choose = ramp(18.34,20.98), bulk = ramp(25.15,28.3);
+  const start = ramp(23.7,25.02), exit = ramp(38.12,38.92);
+  const choose = ramp(26.34,28.98), bulk = ramp(33.15,36.3);
   const zoom = 1.82 + .75*choose + .33*bulk;
   const top = 65 - 260*choose - 155*bulk + (1-start)*164 - 245*exit;
-  const shot = t >= 22.34 ? shots.kept : shots.menu;
+  const shot = t >= 30.34 ? shots.kept : shots.menu;
   const cam = camera(shot, 1396-44*choose, top+shot.h*zoom/2, zoom);
   const {row, cancel} = shot.rects;
   panel(shot, cam, start*(1-exit), () => {
-    if (t > 22 && t < 22.34) paint(ramp(22,22.34), () => g.drawImage(shots.kept.image,0,0,shot.w,shot.h));
-    focus(row, between(20.44,23.13,.68), "#62d6a1");
-    focus(cancel, between(28.03,30.24,.55), "#ffca77");
+    if (t > 30 && t < 30.34) paint(ramp(30,30.34), () => g.drawImage(shots.kept.image,0,0,shot.w,shot.h));
+    focus(row, between(28.44,31.13,.68), "#62d6a1");
+    focus(cancel, between(36.03,38.24,.55), "#ffca77");
   });
   const rowPt = cam.point(row.x+row.w*.69, row.y+row.h*.66);
   const buttonPt = cam.point(cancel.x+cancel.w*.72, cancel.y+cancel.h*.65);
   buttonPt[1] += 245*exit;
-  const hover = curve([1824,854], rowPt, ramp(17.8,21.25), -120);
-  const rest = curve(hover, [1744,451], ramp(22.52,24.7), 29);
-  const hit = curve(rest, buttonPt, ramp(25.1,29.04), -92);
-  const retreat = curve(hit, [1820,1010], ramp(30.24,31.65), 28);
-  pointer(retreat, between(18.13,30.64,.63), [22,30]);
+  const hover = curve([1824,854], rowPt, ramp(25.8,29.25), -120);
+  const rest = curve(hover, [1744,451], ramp(30.52,32.7), 29);
+  const hit = curve(rest, buttonPt, ramp(33.1,37.04), -92);
+  const retreat = curve(hit, [1820,1010], ramp(38.24,39.65), 28);
+  pointer(retreat, between(26.13,38.64,.63), [30,38]);
 }
 
 function progress() {
-  const enter = ramp(30.35,31.24), done = ramp(35.4,36.08), exit = ramp(41.05,42.22);
-  const shot = t < 32.72 ? shots.busy1 : shots.busy2;
-  const zoom = 2.28 + .12*ramp(31,34) - .2*done;
+  const enter = ramp(38.35,39.24), done = ramp(43.4,44.08), exit = ramp(49.05,50.22);
+  const shot = t < 40.72 ? shots.busy1 : shots.busy2;
+  const zoom = 2.28 + .12*ramp(39,42) - .2*done;
   const x = 1374, y = 540+(1-enter)*94-132*exit;
   function drawStatus(s, a) {
     const cam = camera(s, x, y, zoom);
     panel(s, cam, enter*(1-exit)*a, () => {
       const {bar, spin, mini} = s.rects;
-      const amount = (ramp(32.7,33.35) + ramp(35.34,36.18))/2;
+      const amount = (ramp(40.7,41.35) + ramp(43.34,44.18))/2;
       if (amount > 0) {
         const fill = g.createLinearGradient(bar.x,0,bar.x+bar.w*amount,0);
         fill.addColorStop(0,"#ff9900");
@@ -313,32 +385,41 @@ function progress() {
 function draw(beat) {
   t = beat;
   backdrop();
-  parcel(145, 101, .34, 0, 1);
-  type("Amazon Subscribe & Save", 190, 113, 36, 700, ink, -.85);
-  if (t < 5.4) hero(false);
-  if (t > 4.45 && t < 16.25) {
-    words(5, 16, "01    DELIVERY REMINDERS", "Due in the", "next 7 days?", red,
-      ["Get a reminder while you", "browse Amazon."]);
+  const lift = ramp(8.15,9.62);
+  if (lift < 1) paint(1, () => {
+    g.translate(0, -164*lift);
+    subscriptions();
+  });
+  if (lift > 0 && t < 24.25) paint(1, () => {
+    if (lift < 1) {
+      g.translate(0,1080*(1-lift));
+      g.beginPath();
+      g.roundRect(0,0,1920,1100,40*(1-lift));
+      g.clip();
+    }
     reminder();
-  }
-  if (t > 15.45 && t < 31) {
-    words(16, 25.6, "02    TOOLBAR MENU", "Keep your", "favorites.", green,
+  });
+  paint(ramp(16.22,17.05), brand);
+  words(16.62, 24, "01    DELIVERY REMINDERS", "Due in the", "next 7 days?", red,
+    ["Reminders pop up automatically", "as you shop on Amazon."]);
+  if (t > 23.45 && t < 39) {
+    words(24, 33.6, "02    TOOLBAR MENU", "Keep your", "favorites.", green,
       ["On your subscriptions page,", "click a row in the toolbar menu."]);
     menu();
   }
-  words(25.6, 35.6, "03    CANCEL ALL", "Cancel", "the rest.", red,
+  words(33.6, 43.6, "03    CANCEL ALL", "Cancel", "the rest.", red,
     ["Check the totals. Cancel All", "skips the items you’re keeping."]);
-  words(35.6, 42, "03    CANCEL ALL", "2 cancelled.", "2 kept.", green,
+  words(43.6, 50, "03    CANCEL ALL", "2 cancelled.", "2 kept.", green,
     ["Liquid I.V. and Swiffer", "stay on your list."]);
-  if (t > 30.34 && t < 42.3) progress();
+  if (t > 38.34 && t < 50.3) progress();
   // Quiet chapter indicator, separate from the extension's own progress.
-  paint(between(5,42,.7), () => {
-    for (const [i, start, end] of [[0,5,16],[1,16,25.6],[2,25.6,42]]) {
+  paint(between(16.9,50,.7), () => {
+    for (const [i, start, end] of [[0,16.9,24],[1,24,33.6],[2,33.6,50]]) {
       const x = 122+i*125;
       rect(x, 946, 112, 7, 4, "#e9e1d5");
       rect(x, 946, 112*limit((t-start)/(end-start)), 7, 4, i === 1 ? green : red);
     }
   });
-  if (t > 41.5) hero(true);
+  if (t > 49.5) endCard();
   return canvas.toDataURL();
 }

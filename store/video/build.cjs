@@ -9,7 +9,7 @@ const { spawn } = require("node:child_process");
 const { once } = require("node:events");
 const root = path.resolve(__dirname, "../..");
 const file = name => path.join(root, name);
-const fps = 60, framesPerBeat = 32, beats = 48;
+const fps = 60, framesPerBeat = 32, beats = 56;
 const png = buffer => "data:image/png;base64," + buffer.toString("base64");
 
 // Exercise the packaged UI and its message handlers against an in-memory list.
@@ -53,12 +53,15 @@ async function capture(browser) {
   await page.goto("http://127.0.0.1/reminder");
   const reminder = page.locator("#sns-shipping-reminder-host");
   const card = reminder.locator(".card.in");
-  await card.waitFor();
-  await reminder.evaluate(host => {
-    host.style.cssText = "position:absolute;left:0;top:0!important;transform:none!important;";
-    const card = host.shadowRoot.querySelector(".card");
-    card.style.cssText = "transform:none;transition:none;box-shadow:none";
-  });
+  async function positionReminder() {
+    await card.waitFor();
+    await reminder.evaluate(host => {
+      host.style.cssText = "position:absolute;left:0;top:0!important;transform:none!important;";
+      const card = host.shadowRoot.querySelector(".card");
+      card.style.cssText = "transform:none;transition:none;box-shadow:none";
+    });
+  }
+  await positionReminder();
   const products = await page.evaluate(async () => {
     const data = await chrome.storage.local.get();
     const source = new Image();
@@ -82,16 +85,21 @@ async function capture(browser) {
   await keep.click();
   await page.waitForFunction(() => document.querySelector("#sns-shipping-reminder-host")
     .shadowRoot.querySelectorAll(".row").length === 1);
-  await shoot("one", card);
   const kept = await page.evaluate(async () => (await chrome.storage.local.get()).snsKeptIds);
   assert.deepEqual(kept, [products[3].id]);
+  // Use the next page's reminder so the heading reflects the remaining item.
+  await reminder.evaluate(host => host.remove());
+  await page.addScriptTag({path: file("reminder.js")});
+  await positionReminder();
+  assert.equal(await card.locator(".head span").innerText(), "1 item");
+  await shoot("one", card);
 
   await page.goto("http://127.0.0.1/popup");
-  await page.evaluate(({products, kept}) => {
-    // The hidden frame runs content.js. Its only cancellation implementation
-    // is a local promise, resolved by the renderer at each progress milestone.
+  await page.evaluate(products => {
+    // Capture the floating panel first, then use this tab behind popup.js.
+    // Its only cancellation implementation is a local promise.
     const frame = document.createElement("iframe");
-    frame.hidden = true;
+    frame.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;border:none";
     document.body.append(frame);
     const tab = frame.contentWindow;
     for (const product of products) {
@@ -103,7 +111,7 @@ async function capture(browser) {
       div.append(img);
       tab.document.body.append(div);
     }
-    const state = {snsKeptIds: kept};
+    const state = {snsKeptIds: []};
     const results = window.demo = {requested: []};
     let onTab, onPopup;
     tab.chrome.storage = {local: {
@@ -124,8 +132,18 @@ async function capture(browser) {
       sendMessage(id, msg) { return new Promise(done => onTab(msg, {}, done)); },
       reload() {},
     };
-  }, {products, kept});
-  await page.frames()[1].addScriptTag({path: file("content.js")});
+  }, products);
+  const tab = page.frames()[1];
+  await tab.addScriptTag({path: file("content.js")});
+  const banner = tab.locator("#sns-canceller-banner-host .card.in");
+  await banner.getByText("Cancel 4 (keep 0)", {exact: true}).waitFor();
+  assert.equal(await banner.locator(".srow").count(), products.length);
+  await banner.evaluate(el => { el.style.cssText = "transition:none;transform:none;box-shadow:none"; });
+  await shoot("banner", banner, {cancel: banner.locator("#go")});
+
+  // Swiffer is protected by the time the shopper opens the toolbar.
+  await tab.evaluate(snsKeptIds => chrome.storage.local.set({snsKeptIds}), kept);
+  await page.locator("iframe").evaluate(frame => { frame.hidden = true; });
   await page.addScriptTag({path: file("popup.js")});
   const body = page.locator("body");
   const row = page.locator(".krow").first();
@@ -149,6 +167,9 @@ async function capture(browser) {
   assert.match(await page.locator("#summary").innerText(), /Cancelled 2/);
   await shoot("done", body, {bar, summary: page.locator("#summary")});
   await ctx.close();
+  for (const name of ["subscriptions", "shopping"]) {
+    shots[name] = {src: png(await fs.readFile(path.join(__dirname, name + ".png")))};
+  }
   shots.badge = {src: png(await fs.readFile(file("screenshots/chrome-web-store.png")))};
   return shots;
 }
@@ -180,7 +201,8 @@ async function main() {
       };
     }));
     if (proof) {
-      for (const b of [0, 3, 5, 7, 11.9, 12.4, 14, 16, 18, 21.95, 23, 27, 29.95, 31, 33.5, 37, 41, 42, 45, 47.95]) {
+      for (const b of [0, 1.6, 3, 4.4, 5, 6.4, 8, 9, 10, 11.6, 12.5, 13, 13.8, 14.6, 15.6, 16.3,
+        17.5, 19.95, 20.4, 22, 24, 26, 29.95, 31, 35, 37.95, 39, 41.5, 45, 49, 50, 53, 55.95]) {
         await fs.writeFile(path.join(proof, `frame-${String(Math.round(b*100)).padStart(4,"0")}.png`), await workers[0](b*framesPerBeat));
       }
       return;
@@ -199,8 +221,9 @@ async function main() {
     ], {stdio: ["pipe", "ignore", "inherit"]});
     const finished = once(encoder, "close");
     try {
-      for (let i = 0; i < beats * framesPerBeat; i += workers.length) {
-        const batch = await Promise.all(workers.map((render, j) => render(i + j)));
+      const frames = beats * framesPerBeat;
+      for (let i = 0; i < frames; i += workers.length) {
+        const batch = await Promise.all(workers.slice(0, frames-i).map((render, j) => render(i + j)));
         for (const frame of batch) if (!encoder.stdin.write(frame)) await once(encoder.stdin, "drain");
       }
     } finally { encoder.stdin.end(); }

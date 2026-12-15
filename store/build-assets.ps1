@@ -54,10 +54,7 @@ try {
   $canvas.Graphics.DrawImage($popup, $dest, $crop, [Drawing.GraphicsUnit]::Pixel)
   Save-Canvas $canvas 'screenshot-02.png'
 
-  $canvas = New-Canvas 440 280
-  $canvas.Graphics.DrawImage($icon, 140, 38, 160, 160)
-  Draw-Text $canvas.Graphics 'Subscribe & Save' 100 215 27 '#eef0f3' $true
-  Save-Canvas $canvas 'promo-small.png'
+  & (Join-Path $PSScriptRoot 'build-promo.ps1')
 
   $storeIcon = New-Object Drawing.Bitmap(128, 128)
   $g = [Drawing.Graphics]::FromImage($storeIcon)

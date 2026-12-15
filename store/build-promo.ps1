@@ -62,8 +62,8 @@ try {
   Face '#FFFFFF' @(384,177, 410,177, 410,183, 384,183)
 
   Type-Line 'SUBSCRIBE & SAVE' 22 31 'Segoe UI Semibold' 14 '#845020'
-  Type-Line 'Keep some.' 20 78 'Segoe UI Black' 35 '#24231E'
-  Type-Line 'Cancel the rest.' 20 122 'Segoe UI Black' 30 '#24231E'
+  Type-Line 'Cancel All' 20 66 'Segoe UI Black' 46 '#24231E'
+  Type-Line 'or keep a few.' 20 126 'Segoe UI Black' 31 '#24231E'
 
   $rule = [Drawing.Pen]::new((Color '#E3D9C9'), 1)
   try { $g.DrawLine($rule, 22, 218, 226, 218) } finally { $rule.Dispose() }

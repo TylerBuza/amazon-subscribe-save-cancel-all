@@ -11,17 +11,28 @@
 
 [Developer dashboard](https://chrome.google.com/webstore/devconsole/ab29281a-4e54-4af0-b988-88e466d7d857/lfolfbnoncelnmacofhfjlldpfbdodji/edit/status)
 
-[Store URL](https://chromewebstore.google.com/detail/lfolfbnoncelnmacofhfjlldpfbdodji)
-will become available after approval and publication. Submission is not approval.
+[Public listing](https://chromewebstore.google.com/detail/amazon-subscribe-save-can/lfolfbnoncelnmacofhfjlldpfbdodji)
 
 ## Listing files
 
 - `listing.json`: description, URLs, permission explanations, and data disclosures.
-- `screenshot-01.png`, `screenshot-02.png`: 1280 × 800 listing screenshots.
-- `promo-small.png`: 440 × 280 promotional tile.
+- `screenshot-01.png` through `screenshot-05.png`: 1280 × 800 screenshots in
+  gallery order: product cards, Cancel All panel, toolbar menu, delivery
+  reminder, and new subscription confirmation.
+- `promo-small.png`: 440 × 280 search tile featuring “Cancel All or keep a few.”
 - `icon128.png`: store icon.
-- `build-assets.ps1`: reproduces these images from the repository screenshots.
 - `../PRIVACY.md`: public privacy policy, linked from the listing and README.
+
+## Rebuilding the artwork
+
+Run `.\store\build-assets.ps1` from the repository root in Windows PowerShell
+with Node.js 18+ and Google Chrome installed. Set `CHROME_PATH` if Chrome is
+installed outside the default location.
+
+The first three images use the public captures in `screenshots/`. The last
+two render `reminder.js` in a temporary Chrome profile with a local sample
+subscription. No Amazon login is needed. Rebuilding the artwork does not
+update the live listing.
 
 ## Reviewer instructions submitted
 
@@ -34,14 +45,11 @@ Reminders appear on other Amazon pages when a saved delivery estimate is within
 
 No personal Amazon credentials were supplied.
 
-## Verification
+## Original submission verification
 
 - 20 cancellation and reminder regression tests passed.
 - Both browser ZIPs were checked for the correct name, version, content scripts,
   and privacy policy.
-- The saved listing included both screenshots, the store icon, and promotional
+- The original listing included two screenshots, the store icon, and promotional
   tile before submission.
 - Live cancellation was not performed during this store submission.
-
-After Google approves the item, verify the public listing and add the Chrome Web
-Store installation link to the README.

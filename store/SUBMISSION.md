@@ -30,6 +30,8 @@ were version 1.1.3.
 - `subscribe-save-promo.mp4`: 29.9-second, 1080p60 video master, separate from
   the artwork submission. The [Global promo video field](https://developer.chrome.com/docs/webstore/cws-dashboard-listing#graphic_assets)
   takes a YouTube URL.
+- `youtube-thumbnail.jpg`: 3840 × 2160 custom thumbnail for the promo video.
+  Set it in YouTube Studio under **Content → Video details → Upload thumbnail**.
 - `icon128.png`: store icon.
 - `../PRIVACY.md`: public privacy policy, linked from the listing and README.
 

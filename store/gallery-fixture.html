@@ -4,34 +4,58 @@
 <title>Sample subscription</title>
 <style>
   body { margin: 0; font-family: "Segoe UI", sans-serif; }
-  article { display: none; margin: 57px auto 0; box-sizing: border-box; width: 372px; padding: 24px; background: #fffdf7; border: 1px solid #b9cbbf; border-radius: 16px; color: #293e33; box-shadow: 0 8px 20px #394a3615; }
+  article { display: none; margin: 75px auto 0; box-sizing: border-box; width: 372px; padding: 21px; background: white; border: 1px solid #b9cbbf; border-radius: 13px; color: #1b2620; box-shadow: 0 8px 20px #394a3615; }
   /* Center the real notifications in the illustration rather than the page corner. */
-  #sns-shipping-reminder-host { right: 40px !important; bottom: 101px !important; }
-  body > div:not(#sns-shipping-reminder-host) { right: 44px !important; bottom: 82px !important; }
-  article small { font-weight: 700; color: #506d56; }
-  article h2 { margin: 10px 0 14px; font-size: 24px; line-height: 1.1; }
-  article p { margin: 6px 0; font-size: 13px; color: #4a5149; }
+  #sns-shipping-reminder-host { right: 40px !important; top: 50%; bottom: auto !important; transform: translateY(-50%); }
+  body > div:not(#sns-shipping-reminder-host) { right: 44px !important; bottom: 75px !important; }
+  article h2 { display: flex; gap: 9px; align-items: center; margin: 0 0 18px; font-size: 20px; line-height: 1.2; color: #176449; }
+  article section { border-top: 1px solid #e1e4e2; padding-top: 16px; display: flex; align-items: center; gap: 15px; }
+  article img { width: 55px; height: 55px; }
+  article p { margin: 0 0 6px; font-size: 15px; line-height: 1.25; font-weight: 600; }
+  article small { font-size: 13px; color: #4b564f; }
 </style>
 <body>
 <article>
-  <small>Example order</small><h2>Subscription confirmed</h2>
-  <p>Daybreak Medium Roast Coffee</p>
-  <!-- Keep the year fixed for reminder.js, but show only the month and day. -->
-  <p>Estimated delivery: September 18<span hidden>, 2026</span></p>
+  <h2><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#19704e"/><path d="m6.6 12 3.6 3.5 7.1-7.3" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></svg>Subscription confirmed</h2>
+  <section>
+    <img alt="">
+    <div><p></p><small>Estimated delivery: November 15<span hidden>, 2026</span></small></div>
+  </section>
 </article>
-<script>
-  // The two dark notifications below come from the packaged reminder.js. Only
-  // the surrounding example order, clock, storage and Amazon response are fixtures.
+<script type="module">
+  // Reuse the two unstarred products and delivery estimate from slide 1.
+  // The toolbar capture has unobstructed photos. The local fixture uses
+  // synthetic IDs and a fixed clock; no live Amazon session is needed.
+  const popup = new Image();
+  popup.src = "/screenshots/popup.png";
+  function product(id, title, top) {
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = 48;
+    const ctx = thumb.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, 48, 48);
+    ctx.roundRect(0, 0, 48, 48, 9);
+    ctx.clip();
+    ctx.drawImage(popup, 84, top, 49, 48, 0, 0, 48, 48);
+    return {id, title, image: thumb.toDataURL(), nextShipAt: new Date(2026, 10, 15, 12).getTime()};
+  }
+  await popup.decode();
+  const items = [
+    product("SNST0_0000000000000001", "Febreze Bathroom Air Freshener, 4 Pack", 527),
+    product("SNST0_0000000000000002", "Swiffer PowerMop Floor Cleaning Solution", 613),
+  ];
   const saved = location.pathname.endsWith("/display.html");
-  if (saved) document.querySelector("article").style.display = "block";
-  const now = new Date(2026, 8, 14, 12).getTime();
+  const item = items[1];
+  if (saved) {
+    document.querySelector("article p").textContent = item.title;
+    document.querySelector("article img").src = item.image;
+    document.querySelector("article").style.display = "block";
+  }
+  const now = new Date(2026, 10, 11, 12).getTime();
   Date.now = () => now;
-  const name = "Daybreak Medium Roast Coffee";
-  const coffeeBag = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#fff6e4"/><path d="m18 7 29 1-2 7 4 40-34 1 4-42Z" fill="#b7793f"/><path d="M19 10h27M17 51h30" stroke="#754722" stroke-width="2"/><path d="M16 23h31v22H16z" fill="#f7d698"/><ellipse cx="32" cy="34" rx="6" ry="8" fill="#66432b" transform="rotate(30 32 34)"/><path d="m34 28-4 12" stroke="#f7d698" stroke-width="1.4"/></svg>`;
-  const item = { id: "SNST0_0000000000000001", title: name, image: "data:image/svg+xml," + encodeURIComponent(coffeeBag), nextShipAt: new Date(2026, 8, 18, 12).getTime() };
   const store = saved
-    ? {snsPendingSubscriptionDetection: {title: name, image: item.image}}
-    : {snsSubscriptionSnapshot: {origin: location.origin, items: [item]}};
+    ? {snsPendingSubscriptionDetection: {title: item.title, image: item.image}}
+    : {snsSubscriptionSnapshot: {origin: location.origin, items}};
   window.chrome.storage = {local: {get: async () => structuredClone(store), set: async data => Object.assign(store, data)}};
   window.snsHasNoActiveSubscriptions = async () => false;
   window.fetch = async (url, options) => {
@@ -39,15 +63,18 @@
     return new Response(`<div data-subscription-id="${item.id}"></div>`);
   };
   new MutationObserver((_, observer) => {
+    const reminder = document.getElementById("sns-shipping-reminder-host")?.shadowRoot;
     const shown = saved
-      ? document.querySelector("strong")?.textContent === "Subscription saved"
-      : document.getElementById("sns-shipping-reminder-host")?.shadowRoot?.querySelector(".name")?.textContent === name;
+      ? document.querySelector("strong")?.textContent === "Subscription saved" && store.snsSubscriptionSnapshot?.items[0].nextShipAt
+      : items.every(({title}) => reminder?.textContent.includes(title));
     if (shown) {
       observer.disconnect();
       parent.postMessage("fixture-ready", location.origin);
     }
   }).observe(document.body, {childList: true, subtree: true});
+  const script = document.createElement("script");
+  script.src = "/reminder.js";
+  document.body.append(script);
 </script>
-<script src="/reminder.js"></script>
 </body>
 </html>

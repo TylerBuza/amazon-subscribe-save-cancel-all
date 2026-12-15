@@ -29,10 +29,11 @@ Run `.\store\build-assets.ps1` from the repository root in Windows PowerShell
 with Node.js 18+ and Google Chrome installed. Set `CHROME_PATH` if Chrome is
 installed outside the default location.
 
-The first three images use the public captures in `screenshots/`. The last
-two render `reminder.js` in a temporary Chrome profile with a local sample
-subscription. No Amazon login is needed. Rebuilding the artwork does not
-update the live listing.
+All five images use the public captures in `screenshots/`. The last two
+render `reminder.js` in a temporary Chrome profile, using the two unstarred
+products, their photos, and their November 15 delivery estimate. The order
+summary, clock, storage, and IDs are local fixtures. No Amazon login is needed.
+Rebuilding the artwork does not update the live listing.
 
 ## Reviewer instructions submitted
 

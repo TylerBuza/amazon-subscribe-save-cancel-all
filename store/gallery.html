@@ -31,7 +31,6 @@
   .stage-saved { --paper: #eaf0ed; --circle: #d4e4da; }
   /* Fill the entire stage so the notification's shadow never clips inside it. */
   iframe { position: absolute; width: 460px; height: 438px; border: 0; transform: scale(1.39); }
-  .sample { position: absolute; bottom: 23px; font-size: 17px; font-weight: 600; color: #605c50; }
   section.overview { display: block; padding-top: 23px; }
   .overview .kicker { margin-bottom: 9px; }
   .overview h1 { font-size: 63px; }
@@ -68,7 +67,7 @@
     const demo = view === "reminder" || view === "saved";
     const path = view === "saved" ? "/gp/buy/thankyou/handlers/display.html" : "/sample-reminder";
     const visual = demo
-      ? `<iframe src="${path}" title="Sample ${label}"></iframe><span class="sample">Sample subscription</span>`
+      ? `<iframe src="${path}" title="${label}"></iframe>`
       : `<div class="shot ${view}"></div>`;
     slide.innerHTML = `${intro}<div class="stage stage-${view}">${visual}</div>`;
   }
